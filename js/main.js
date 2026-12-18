@@ -1,4 +1,5 @@
 import { Player } from './Player.js';
+import { TerrainGenerator } from './TerrainGenerator.js';
 import { GameEngine } from './GameEngine.js';
 import { BoardRenderer } from './BoardRenderer.js';
 import { UiController } from './UiController.js';
@@ -13,7 +14,39 @@ const players = [
     new Player({ id: 3, name: 'Jugador 4', color: '#fab387', territory: 'rgba(250, 179, 135, 0.34)' })
 ];
 
-const engine = new GameEngine({ radius: BOARD_RADIUS, players });
+const terrainGenerator = new TerrainGenerator({
+    seed: Date.now(),
+    landRatio: 0.62,
+    continentCount: 2,
+    scale: 2.6,
+    detailWeight: 0.28
+});
+
+const engine = new GameEngine({
+    radius: BOARD_RADIUS,
+    players,
+    terrainGenerator
+});
+
+let selectedCell = null;
+let selectedEntity = null;
+let moveModeActive = false;
+
+function syncCameraForTurn() {
+    if (engine.turnNumber >= 2) {
+        renderer.focusOnPlayerTerritory(engine, engine.currentPlayer.id);
+    } else {
+        renderer.fitToBoard();
+        renderer.render();
+    }
+}
+
+function formatTurnMessage(player) {
+    if (!player.hasBase) {
+        return `Turno ${engine.turnNumber} · ${player.name}: elige una celda de tierra libre para tu base (★).`;
+    }
+    return `Turno ${engine.turnNumber} · ${player.name}: revisa tu entorno o pulsa Pasar turno.`;
+}
 
 const ui = new UiController({
     infoElement: document.getElementById('info'),
@@ -24,77 +57,69 @@ const ui = new UiController({
         document.getElementById('player-2'),
         document.getElementById('player-3')
     ],
+    inspectorElement: document.getElementById('cellInspector'),
     resetViewButton: document.getElementById('resetViewBtn'),
+    passTurnButton: document.getElementById('passTurnBtn'),
     resetButton: document.getElementById('resetBtn'),
-    onResetView: () => {
-        renderer.fitToBoard();
-        renderer.render();
-    },
-    onResetGame: () => {
-        engine.reset();
-        renderer.setEngine(engine);
+    onResetView: () => syncCameraForTurn(),
+    onPassTurn: () => {
+        const res = engine.passTurn();
+        if (!res.ok) return;
+        selectedCell = engine.getBaseCell(engine.currentPlayer.id) || null;
+        renderer.setSelectedCell(selectedCell);
+        syncCameraForTurn();
         ui.render(
             engine,
-            `Turno del ${engine.currentPlayer.name}: elige una celda libre para colocar tu base inicial (★)`
+            `${res.previousPlayer.name} pasó turno · ${formatTurnMessage(res.currentPlayer)}`,
+            selectedCell
         );
+    },
+    onResetGame: () => {
+        selectedCell = null;
+        const nextSeed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+        engine.reset({ seed: nextSeed });
+        renderer.setEngine(engine);
+        renderer.setSelectedCell(null);
+        renderer.fitToBoard();
+        renderer.render();
+        ui.render(engine, formatTurnMessage(engine.currentPlayer), null);
     }
 });
-
-function formatGameOverMessage() {
-    const { maxCount, winners } = engine.getWinners();
-    if (winners.length === 1) {
-        return `¡Fin de la partida! Gana ${winners[0].name} con ${maxCount} celdas.`;
-    }
-    const names = winners.map(w => w.name).join(', ');
-    return `¡Fin de la partida! Empate (${maxCount} celdas): ${names}.`;
-}
 
 const renderer = new BoardRenderer({
     canvas: document.getElementById('gameCanvas'),
     container: document.getElementById('canvasWrap'),
     hexRadius: HEX_RADIUS,
     onCellClick: (cell) => {
+        selectedCell = cell;
+        renderer.setSelectedCell(cell);
+
+        const activeBefore = engine.currentPlayer;
         const result = engine.playAt(cell.q, cell.r);
 
         if (!result.ok) {
-            if (result.reason === 'occupied') {
-                ui.setInfo(
-                    `La celda (${cell.q}, ${cell.r}) pertenece a ${result.owner.name}. De momento no se puede conquistar.`
-                );
-            } else if (result.reason === 'not_adjacent') {
-                ui.setInfo(
-                    `Movimiento no válido: ${engine.currentPlayer.name} debe elegir una celda libre adyacente a su territorio.`
-                );
+            let msg = `Celda (${cell.q}, ${cell.r}) seleccionada.`;
+            if (result.reason === 'base_already_placed') {
+                msg = `${activeBefore.name} ya colocó su base; no puede poner más celdas.`;
+            } else if (result.reason === 'water') {
+                msg = `La celda (${cell.q}, ${cell.r}) es agua y no se puede ocupar.`;
+            } else if (result.reason === 'occupied') {
+                msg = `La celda (${cell.q}, ${cell.r}) pertenece a ${result.owner?.name ?? 'otro jugador'}.`;
             }
+            ui.render(engine, msg, selectedCell);
             return;
         }
 
-        renderer.render();
-
-        if (result.isGameOver) {
-            ui.render(engine, formatGameOverMessage());
-            return;
-        }
-
-        const actionMsg = result.wasBase
-            ? `${result.player.name} puso su base en (${cell.q}, ${cell.r})`
-            : `${result.player.name} se expandió a (${cell.q}, ${cell.r})`;
-
-        const skipNote = result.skipped.length > 0
-            ? ` (Sin hueco: ${result.skipped.join(', ')})`
-            : '';
-
-        const nextPlayer = engine.currentPlayer;
-        const nextHint = nextPlayer.hasBase
-            ? 'expándete a una celda adyacente libre'
-            : 'coloca tu base inicial (★)';
-
-        ui.render(engine, `${actionMsg}${skipNote} · Turno del ${nextPlayer.name}: ${nextHint}`);
+        syncCameraForTurn();
+        ui.render(
+            engine,
+            `${result.player.name} colocó su base (con tienda de jefe y tienda) en (${cell.q}, ${cell.r}) · ${formatTurnMessage(engine.currentPlayer)}`,
+            selectedCell
+        );
     }
 });
 
 renderer.setEngine(engine);
-ui.render(
-    engine,
-    `Turno del ${engine.currentPlayer.name}: elige una celda libre para colocar tu base inicial (★)`
-);
+renderer.fitToBoard();
+renderer.render();
+ui.render(engine, formatTurnMessage(engine.currentPlayer), null);

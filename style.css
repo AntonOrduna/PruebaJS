@@ -114,12 +114,29 @@ button:disabled {
     transform: translateY(-1px);
 }
 
+.player-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
 .player-name {
     font-size: 1rem;
     font-weight: 700;
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+.player-count {
+    background-color: #313244;
+    color: #f9e2af;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .turn-tag {
@@ -141,12 +158,116 @@ button:disabled {
 
 .player-stats strong {
     color: #cdd6f4;
-    font-size: 1.05rem;
+    font-size: 1.15rem;
 }
 
 .status-muted {
     font-size: 0.78rem;
     color: #a6adc8;
+}
+
+.selection-panel {
+    background-color: #181825;
+    border: 1px solid #89b4fa;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.entity-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.entity-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    background-color: #313244;
+    color: #cdd6f4;
+    border: 1px solid #45475a;
+    padding: 6px 10px;
+}
+
+.entity-btn.selected {
+    border-color: #f9e2af;
+    background-color: #45475a;
+    color: #f9e2af;
+}
+
+.selection-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.action-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.action-chip {
+    background-color: #24273a;
+    color: #cdd6f4;
+    border: 1px solid #585b70;
+    padding: 6px 9px;
+    font-size: 0.8rem;
+}
+
+.player-panel.hidden-by-turn {
+    display: none;
+}
+
+.cell-inspector {
+    background-color: #181825;
+    border: 1px solid #45475a;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.inspector-header,
+.inspector-pop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.terrain-pill {
+    background-color: #313244;
+    color: #cdd6f4;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.75rem;
+}
+
+.inspector-section h4 {
+    font-size: 0.85rem;
+    color: #cba6f7;
+    margin-bottom: 4px;
+}
+
+.inspector-section ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.82rem;
+}
+
+.empty-item {
+    color: #6c7086;
+    font-style: italic;
 }
 
 .canvas-wrap {
