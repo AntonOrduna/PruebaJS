@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expansión Hexagonal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header id="ui">
+            <h1>Expansión Hexagonal</h1>
+            <p id="info">Cargando tablero...</p>
+            <div class="controls">
+                <span id="phaseBadge" class="phase-badge">Fase 1: Bases iniciales</span>
+                <button id="resetViewBtn" type="button">Centrar / Zoom</button>
+                <button id="resetBtn" type="button">Reiniciar partida</button>
+            </div>
+        </header>
+
+        <main class="workspace">
+            <aside class="players-col">
+                <section class="player-panel" id="player-0"></section>
+                <section class="player-panel" id="player-1"></section>
+            </aside>
+
+            <div class="canvas-wrap" id="canvasWrap">
+                <canvas id="gameCanvas"></canvas>
+                <div class="canvas-hint">Rueda: zoom · Clic derecho o arrastrar: mover · Clic: colocar</div>
+            </div>
+
+            <aside class="players-col">
+                <section class="player-panel" id="player-2"></section>
+                <section class="player-panel" id="player-3"></section>
+            </aside>
+        </main>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>
